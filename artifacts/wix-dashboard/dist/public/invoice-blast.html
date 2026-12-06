@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Wix Invoice Blast — Bulk Custom Invoices</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0b0f17;--panel:#121826;--panel2:#1a2235;--border:#26304a;--txt:#e6ebf5;--mut:#8a93a6;--acc:#6c8cff;--ok:#22c55e;--bad:#ef4444;--warn:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5}
+  .wrap{max-width:1100px;margin:0 auto;padding:clamp(14px,3vw,28px)}
+  h1{font-size:clamp(1.3rem,3vw,1.8rem);margin:0 0 4px;font-weight:700}
+  .sub{color:var(--mut);font-size:.92rem;margin:0 0 18px}
+  a.back{color:var(--acc);text-decoration:none;font-size:.9rem;display:inline-block;margin-bottom:14px}
+  .grid{display:grid;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+  .card h2{margin:0 0 12px;font-size:1.02rem;font-weight:600}
+  .row{display:grid;gap:12px}
+  @media(min-width:640px){.row.r2{grid-template-columns:1fr 1fr}.row.r3{grid-template-columns:1fr 1fr 1fr}.row.r4{grid-template-columns:1fr 1fr 1fr 1fr}}
+  label{display:block;font-size:.78rem;color:var(--mut);margin:0 0 5px;font-weight:500}
+  input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--txt);border-radius:9px;padding:9px 11px;font-size:.9rem;font-family:inherit}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
+  textarea{resize:vertical;min-height:130px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem}
+  .hint{font-size:.72rem;color:var(--mut);margin:5px 0 0}
+  .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:3px;gap:3px}
+  .seg button{background:transparent;border:0;color:var(--mut);padding:7px 12px;border-radius:7px;font-size:.82rem;cursor:pointer;font-family:inherit}
+  .seg button.on{background:var(--acc);color:#fff;font-weight:600}
+  .send{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:.95rem;font-weight:600;cursor:pointer;width:100%}
+  .send:disabled{opacity:.5;cursor:wait}
+  .send.danger{background:var(--bad)}
+  .status{margin:12px 0;font-size:.88rem;color:var(--mut);min-height:20px}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--mut);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:7px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .summary{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 12px}
+  .pill{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:8px 14px}
+  .pill b{font-size:1.15rem;display:block}
+  .pill span{font-size:.72rem;color:var(--mut)}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.83rem;min-width:640px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+  th{color:var(--mut);font-weight:600;font-size:.74rem;text-transform:uppercase;letter-spacing:.03em}
+  td.err{color:var(--bad);white-space:normal;max-width:260px}
+  .tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.72rem;font-weight:600}
+  .tag.ok{background:rgba(34,197,94,.15);color:var(--ok)}
+  .tag.bad{background:rgba(239,68,68,.15);color:var(--bad)}
+  .tag.warn{background:rgba(245,158,11,.15);color:var(--warn)}
+  .note{background:rgba(108,140,255,.08);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font-size:.8rem;color:var(--mut);margin-top:10px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← Back to dashboard</a>
+  <h1>📨 Wix Invoice Blast</h1>
+  <p class="sub">Send custom invoices to a list of emails — like the RSVP flow, but for invoices. Each recipient gets a Wix contact + a published invoice emailed to them. Randomize amounts, descriptions, timing & proxies for natural-looking sends.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1 · API keys &amp; sites <span style="color:var(--mut);font-weight:400;font-size:.8rem">(only keys with sites are shown — invoices require a published site)</span></h2>
+      <div id="keysLoading" class="hint">Loading API keys with sites…</div>
+      <div id="keysList" class="hide" style="display:grid;gap:8px;margin-bottom:12px"></div>
+      <div class="hint" id="keyHint"></div>
+      <div class="row r2" style="margin-top:10px">
+        <div>
+          <label>Emails per key <span style="color:var(--mut);font-weight:400">(rotate to next key after N emails; 0 = no cap)</span></label>
+          <input id="emailsPerKey" type="number" value="0" min="0" step="1">
+          <div class="hint">Set to e.g. 10 to rotate across keys every 10 emails (spreads Wix quota load). 0 = first selected key gets all.</div>
+        </div>
+        <div>
+          <label>Selected keys / sites</label>
+          <div id="keySiteSummary" class="hint" style="margin-top:0">No keys selected</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Recipients <span style="color:var(--mut);font-weight:400;font-size:.8rem">(one per line)</span></h2>
+      <textarea id="recipients" placeholder="Mia Anderson,mia@example.com,99.00,Premium support&#10;John Doe,john@example.com&#10;jane@example.com&#10;Acme Corp,billing@acme.com,250,Annual license&#10;&#10;# lines starting with # are ignored&#10;# format: [name],email,[amount],[description]  — amount/description optional"></textarea>
+      <div class="hint">Format: <code>[name],email,[amount],[productName]</code> — amount &amp; product name optional (falls back to the global/random pools below). Lines starting with <code>#</code> are ignored.</div>
+    </div>
+
+    <div class="card">
+      <h2>3 · Invoice customization &amp; randomization</h2>
+      <div class="row r2" style="margin-bottom:12px">
+        <div>
+          <label>Amount mode</label>
+          <div class="seg" id="amtMode">
+            <button data-v="fixed" class="on">Fixed</button>
+            <button data-v="range">Random range</button>
+            <button data-v="line">Per-line</button>
+          </div>
+        </div>
+        <div id="amtFixed">
+          <label>Amount (USD)</label>
+          <input id="amount" type="number" step="0.01" value="49.00">
+        </div>
+        <div id="amtRange" class="hide">
+          <label>Min — Max (USD)</label>
+          <div style="display:flex;gap:8px">
+            <input id="amountMin" type="number" step="0.01" value="20">
+            <input id="amountMax" type="number" step="0.01" value="120">
+          </div>
+        </div>
+        <div id="amtLine" class="hide">
+          <div class="note">Each recipient line must include its own amount (2nd-or-later numeric field). No global amount used.</div>
+        </div>
+      </div>
+      <div class="row r3" style="margin-bottom:12px">
+        <div>
+          <label>Currency</label>
+          <select id="currency">
+            <option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option><option>INR</option>
+          </select>
+        </div>
+        <div>
+          <label>Due in (days)</label>
+          <input id="dueDays" type="number" value="30" min="0">
+        </div>
+        <div>
+          <label>Quantity</label>
+          <input id="quantity" type="number" value="1" min="1" step="1">
+        </div>
+      </div>
+      <div class="row r2" style="margin-bottom:12px">
+        <div>
+          <label>Invoice title <span style="color:var(--mut);font-weight:400">(optional — shown at top of the invoice)</span></label>
+          <input id="title" placeholder="Invoice for {name} #{n}">
+        </div>
+        <div>
+          <label>Reference # prefix</label>
+          <input id="referencePrefix" placeholder="INV-" value="INV-">
+        </div>
+      </div>
+      <label>Line-item name (product) pool <span style="color:var(--mut);font-weight:400">(one per line — random pick per recipient unless the recipient line has its own)</span></label>
+      <textarea id="descriptions" placeholder="Consulting services #{n}&#10;Design work for {name} #{n}&#10;Support package #{n}&#10;Subscription renewal #{n}&#10;&#10;# placeholders: {name} {email} {amount} {n}&#10;# if only one line, it's used for all" style="min-height:90px"></textarea>
+      <div class="hint">Becomes the line-item <code>name</code>. Placeholders: <code>{name}</code> <code>{email}</code> <code>{amount}</code> <code>{n}</code>.</div>
+      <label style="margin-top:10px">Invoice notes pool <span style="color:var(--mut);font-weight:400">(optional — appears at the bottom of the invoice; random pick per recipient)</span></label>
+      <textarea id="notesPool" placeholder="Thank you for your business!&#10;Payment due soon — questions? reply to this email.&#10;&#10;# same placeholders as above" style="min-height:70px"></textarea>
+      <div class="hint">Notes + title are applied per-invoice; if Wix rejects them on your account the invoice is still sent and the row is flagged <em>dropped</em>.</div>
+      <div class="row r2" style="margin-top:14px">
+        <div>
+          <label>Sender name pool <span style="color:var(--mut);font-weight:400">(optional — appears in the email as "New invoice from &lt;name&gt;"; random pick per recipient)</span></label>
+          <textarea id="senderNames" placeholder="Acme Billing&#10;Globex Payments #{n}&#10;Initech Finance for {name}&#10;&#10;# placeholders: {name} {email} {amount} {n}&#10;# leave empty to use the Wix site default" style="min-height:80px;font-size:.82rem"></textarea>
+        </div>
+        <div>
+          <label>Sender (contact) email pool <span style="color:var(--mut);font-weight:400">(optional — appears in the email as "contact &lt;email&gt;"; random pick per recipient)</span></label>
+          <textarea id="senderEmails" placeholder="billing@acme.example&#10;accounts@globex.example&#10;support@{name}.example&#10;&#10;# placeholders: {name} {email} {amount} {n}&#10;# leave empty to use the Wix site default" style="min-height:80px;font-size:.82rem"></textarea>
+        </div>
+      </div>
+      <div class="hint">All text pools support <code>{name}</code> <code>{email}</code> <code>{amount}</code> <code>{n}</code> placeholders AND <code>#R5#</code> (5 random alphanumeric chars) / <code>#N6#</code> (6 random digits) randomization tags — e.g. <code>Acme Billing #R4#</code> → <code>Acme Billing a7x2q</code>. A random line is picked per recipient. Empty = use the Wix site's default business profile.</div>
+    </div>
+
+    <div class="card">
+      <h2>4 · Sending strategy</h2>
+      <div class="row r4">
+        <div><label>Concurrency</label><input id="concurrency" type="number" value="5" min="1" max="10"></div>
+        <div><label>Jitter (ms)</label><input id="jitterMs" type="number" value="200" min="0"></div>
+        <div><label>Retries</label><input id="retryCount" type="number" value="3" min="0"></div>
+        <div><label>Randomize issue date (days back)</label><input id="randomizeIssueDays" type="number" value="0" min="0"></div>
+      </div>
+      <div class="row r2" style="margin-top:12px">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.88rem;color:var(--txt)"><input type="checkbox" id="dryRun" style="width:auto"> Dry run <span style="color:var(--mut);font-weight:400">(preview per-recipient customization — no Wix calls, no emails sent)</span></label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.88rem;color:var(--txt)"><input type="checkbox" id="markSubscribed" style="width:auto" checked> Mark contacts as subscribed <span style="color:var(--mut);font-weight:400">(subscribe before send — critical for inbox deliverability; Wix silently suppresses emails to non-subscribed contacts)</span></label>
+      </div>
+      <div class="note">Each recipient: contact resolved → (subscribed if checked) → invoice created (DRAFT) → published → emailed. Contact/create/send each retry independently on transient proxy failures. Proxies &amp; browser fingerprints rotate per request (inherited from the app). Duplicates are auto-skipped; jitter auto-increases to 3s for blasts &gt;500 recipients.</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;gap:10px;align-items:center">
+        <button class="send" id="sendBtn" onclick="runBlast()">Send blast →</button>
+        <button class="send danger hide" id="stopBtn" onclick="stopBlast()" style="width:auto;padding:12px 18px">■ Stop</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div id="liveProgress" class="hide" style="margin:12px 0">
+        <div class="summary" id="liveSummary"></div>
+        <div id="eventLog" style="background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem;max-height:200px;overflow-y:auto;margin-top:8px"></div>
+      </div>
+      <div id="results" class="hide">
+        <div class="summary" id="summary"></div>
+        <div class="scroll"><table id="tbl"><thead><tr>
+          <th>#</th><th>Email</th><th>Amount</th><th>Product</th><th>Sender</th><th>Notes</th><th>Status</th><th>Key</th><th>Invoice #</th><th>ms</th><th>Error</th>
+        </tr></thead><tbody id="tbody"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let KEYS_WITH_SITES = []; // [{id, label, accountId, sites:[{siteId,displayName}]}]
+
+async function api(method, url, body){
+  const opt = {method, headers:{'Content-Type':'application/json'}, credentials:'include'};
+  if(body) opt.body = JSON.stringify(body);
+  const r = await fetch(url, opt);
+  const t = await r.text();
+  let d; try{ d = JSON.parse(t); }catch{ d = {raw:t}; }
+  return d;
+}
+
+async function init(){
+  // Load only API keys that have sites (invoices require a published site, unlike RSVP).
+  const d = await api('GET','/api/invoices/keys-with-sites');
+  KEYS_WITH_SITES = (d && d.keys) || [];
+  $('keysLoading').classList.add('hide');
+  if(!KEYS_WITH_SITES.length){
+    $('keysList').classList.remove('hide');
+    $('keysList').innerHTML = '<div class="hint" style="color:var(--bad)">No API keys with sites found. Add a Wix site to a key in the dashboard first.</div>';
+    $('keyHint').textContent = '0 key(s) with sites';
+    return;
+  }
+  $('keysList').classList.remove('hide');
+  // Render checkboxes for each key + a site dropdown per key.
+  $('keysList').innerHTML = KEYS_WITH_SITES.map(k => {
+    const siteOpts = (k.sites||[]).map(s=>`<option value="${s.siteId}">${s.displayName||s.siteId}</option>`).join('');
+    return `<div style="display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:9px 12px">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;font-size:.88rem;color:var(--txt);margin:0">
+        <input type="checkbox" class="key-cb" data-key-id="${k.id}" checked style="width:auto">
+        <span><b>${k.label||('Key '+k.id)}</b> <span style="color:var(--mut)">(${k.accountId.slice(0,8)}…)</span></span>
+      </label>
+      <select class="key-site" data-key-id="${k.id}" style="width:auto;min-width:160px">${siteOpts}</select>
+    </div>`;
+  }).join('');
+  $('keyHint').textContent = KEYS_WITH_SITES.length + ' key(s) with sites, ' + KEYS_WITH_SITES.reduce((s,k)=>s+(k.sites||[]).length,0) + ' site(s) total';
+  // Update summary when checkboxes change.
+  document.querySelectorAll('.key-cb').forEach(cb => cb.addEventListener('change', updateKeySummary));
+  document.querySelectorAll('.key-site').forEach(sel => sel.addEventListener('change', updateKeySummary));
+  updateKeySummary();
+}
+
+function updateKeySummary(){
+  const selected = getSelectedKeys();
+  if(!selected.length){ $('keySiteSummary').textContent = 'No keys selected'; return; }
+  $('keySiteSummary').textContent = selected.length + ' key(s) selected: ' + selected.map(k=>k.label).join(', ');
+}
+
+function getSelectedKeys(){
+  const out = [];
+  document.querySelectorAll('.key-cb').forEach(cb => {
+    if(cb.checked){
+      const kid = cb.dataset.keyId;
+      const k = KEYS_WITH_SITES.find(x=>x.id===kid);
+      if(!k) return;
+      const siteSel = document.querySelector(`.key-site[data-key-id="${kid}"]`);
+      const siteId = siteSel ? siteSel.value : (k.sites[0]&&k.sites[0].siteId);
+      out.push({ id: k.id, label: k.label, siteId });
+    }
+  });
+  return out;
+}
+
+// amount mode segmented control
+$('amtMode').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  [...$('amtMode').children].forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  const v = b.dataset.v;
+  $('amtFixed').classList.toggle('hide', !(v==='fixed'));
+  $('amtRange').classList.toggle('hide', !(v==='range'));
+  $('amtLine').classList.toggle('hide', !(v==='line'));
+});
+
+function parseRecipients(text){
+  const out=[];
+  text.split(/\n/).forEach((line,idx)=>{
+    const raw=line.trim();
+    if(!raw || raw.startsWith('#')) return;
+    const parts=raw.split(',').map(s=>s.trim());
+    const emailIdx=parts.findIndex(p=>p.includes('@'));
+    if(emailIdx<0){ out.push({invalid:true, raw, reason:'no email'}); return; }
+    const email=parts[emailIdx];
+    // Derive first+last name from email username when no explicit name is provided.
+    // e.g. ralphwatson8921@gmail.com → Ralph, Watson
+    // e.g. alice.smith@example.com → Alice, Smith
+    // e.g. bob@example.com → Bob, (empty)
+    let firstName='', lastName='';
+    const namePart=parts.find((p,i)=>i!==emailIdx && p && !p.includes('@') && !/^\d+(\.\d+)?$/.test(p));
+    if(namePart){ const nm=namePart.split(/\s+/); firstName=nm[0]; lastName=nm.slice(1).join(' '); }
+    if(!firstName) {
+      const username = email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\d+/g, ' ').trim();
+      const nm = username.split(/\s+/).filter(s => s.length > 1);
+      firstName = nm[0] ? nm[0][0].toUpperCase() + nm[0].slice(1).toLowerCase() : 'Customer';
+      lastName = nm.slice(1).map(w => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ') || '';
+    }
+    const amountPart=parts.find((p,i)=>i!==emailIdx && /^\d+(\.\d+)?$/.test(p));
+    const descIdx=parts.findIndex((p,i)=>i>emailIdx && p && p!==namePart && p!==amountPart && !/^\d+(\.\d+)?$/.test(p) && !p.includes('@'));
+    out.push({ email, firstName, lastName, amount: amountPart?Number(amountPart):undefined, description: descIdx>=0?parts[descIdx]:undefined });
+  });
+  return out;
+}
+
+function amtMode(){ const on=$('amtMode').querySelector('.on'); return on?on.dataset.v:'fixed'; }
+
+async function runBlast(){
+  const btn=$('sendBtn');
+  const status=$('status');
+  const selKeys = getSelectedKeys();
+  if(!selKeys.length){ status.innerHTML='<span style="color:var(--bad)">Select at least one API key (with a site) first.</span>'; return; }
+  const recs = parseRecipients($('recipients').value);
+  const valid = recs.filter(r=>!r.invalid);
+  if(!valid.length){ status.innerHTML='<span style="color:var(--bad)">Add at least one recipient (one email per line).</span>'; return; }
+  const mode = amtMode();
+  const pool = id => $(id).value.split(/\n/).map(s=>s.trim()).filter(s=>s && !s.startsWith('#'));
+  const isDryRun = $('dryRun').checked;
+  const body = {
+    // Multi-key mode: send apiKeyIds[] + siteIds map. Backend rotates across keys.
+    apiKeyIds: selKeys.map(k=>k.id),
+    siteIds: Object.fromEntries(selKeys.map(k=>[k.id, k.siteId])),
+    emailsPerKey: Number($('emailsPerKey').value)||0,
+    currency: $('currency').value,
+    dueDays: Number($('dueDays').value)||30,
+    quantity: Number($('quantity').value)||1,
+    title: $('title').value.trim() || undefined,
+    referencePrefix: $('referencePrefix').value.trim() || 'INV-',
+    concurrency: Math.max(1,Math.min(10,Number($('concurrency').value)||3)),
+    jitterMs: Number($('jitterMs').value)||0,
+    retryCount: Number($('retryCount').value)||2,
+    randomizeIssueDays: Number($('randomizeIssueDays').value)||0,
+    dryRun: isDryRun,
+    markSubscribed: $('markSubscribed').checked,
+    recipients: valid.map(r=>({email:r.email, firstName:r.firstName, lastName:r.lastName, amount:r.amount, description:r.description})),
+    descriptions: pool('descriptions'),
+    notesPool: pool('notesPool'),
+    senderNames: pool('senderNames'),
+    senderEmails: pool('senderEmails'),
+  };
+  if(mode==='fixed') body.amount = Number($('amount').value);
+  else if(mode==='range'){ body.amountMin=Number($('amountMin').value); body.amountMax=Number($('amountMax').value); }
+
+  btn.disabled=true; btn.classList.add('danger'); btn.textContent = isDryRun ? 'Dry-running…' : 'Sending… do not close';
+  $('stopBtn').classList.remove('hide');
+  $('results').classList.add('hide');
+  $('liveProgress').classList.remove('hide');
+  const t0=Date.now();
+  // Live progress poller — fetches /api/invoices/blast/status every 2s and renders the
+  // running tally + event log. Falls back gracefully if the endpoint is unavailable.
+  let lastEventCount = 0;
+  const pollTick = setInterval(async ()=>{
+    try{
+      const p = await api('GET','/api/invoices/blast/status');
+      if(p && p.running){
+        const elapsed = Math.round((Date.now()-t0)/1000);
+        const pct = p.total>0 ? Math.round((p.processed/p.total)*100) : 0;
+        // Per-key stats pills (only show if >1 key or keyStats present).
+        const ks = p.keyStats||[];
+        const keyPills = ks.length ? ks.map(k=>`<div class="pill"><b style="color:var(--ok)">${k.sent}</b><span>${k.label}: ${k.sent}/${k.total} sent</span></div>`).join('') : '';
+        $('liveSummary').innerHTML = `
+          <div class="pill"><b>${p.processed}/${p.total}</b><span>${pct}% done</span></div>
+          <div class="pill"><b style="color:var(--ok)">${p.sent}</b><span>emailed</span></div>
+          <div class="pill"><b style="color:var(--bad)">${p.failed}</b><span>failed</span></div>
+          <div class="pill"><b>${elapsed}s</b><span>elapsed</span></div>
+          ${keyPills}`;
+        const evs = p.events||[];
+        if(evs.length > lastEventCount){
+          const newEvs = evs.slice(lastEventCount);
+          const log = $('eventLog');
+          const colors = {info:'var(--mut)', success:'var(--ok)', warn:'var(--warn)', error:'var(--bad)'};
+          newEvs.forEach(e=>{
+            const line = document.createElement('div');
+            line.style.color = colors[e.level]||'var(--txt)';
+            line.textContent = `[${e.ts.slice(11,19)}] ${e.message}`;
+            log.appendChild(line);
+          });
+          log.scrollTop = log.scrollHeight;
+          lastEventCount = evs.length;
+        }
+      }
+    }catch{}
+  }, 2000);
+  try{
+    const d = await api('POST','/api/invoices/blast', body);
+    clearInterval(pollTick);
+    // Final poll to get the complete event log
+    try{ const fp = await api('GET','/api/invoices/blast/status');
+      if(fp && fp.events){
+        const log = $('eventLog');
+        const colors = {info:'var(--mut)', success:'var(--ok)', warn:'var(--warn)', error:'var(--bad)'};
+        fp.events.slice(lastEventCount).forEach(e=>{
+          const line = document.createElement('div');
+          line.style.color = colors[e.level]||'var(--txt)';
+          line.textContent = `[${e.ts.slice(11,19)}] ${e.message}`;
+          log.appendChild(line);
+        });
+        log.scrollTop = log.scrollHeight;
+      }
+    }catch{}
+    renderResults(d, recs);
+    const dupMsg = d.duplicates ? ` (${d.duplicates} duplicate(s) skipped)` : '';
+    status.innerHTML = (isDryRun ? 'Dry run complete' : (d.stopped ? 'Stopped' : (d.sent+' sent, '+d.failed+' failed'))) + ' in '+Math.round((Date.now()-t0)/1000)+'s' + dupMsg;
+  }catch(e){
+    clearInterval(pollTick);
+    status.innerHTML='<span style="color:var(--bad)">Request failed: '+(e.message||e)+' — the server may still be processing (large blasts can take minutes).</span>';
+  }finally{
+    btn.disabled=false; btn.classList.remove('danger'); btn.textContent='Send blast →';
+    $('stopBtn').classList.add('hide');
+  }
+}
+
+async function stopBlast(){
+  try{
+    const r = await api('POST','/api/invoices/blast/stop');
+    $('status').innerHTML = '<span style="color:var(--warn)">'+(r.message||'Stop requested')+' — halting at the next recipient boundary…</span>';
+  }catch(e){ $('status').innerHTML='<span style="color:var(--bad)">Stop failed: '+(e.message||e)+'</span>'; }
+}
+
+function renderResults(d, parsed){
+  const results = (d && d.results) || [];
+  $('results').classList.remove('hide');
+  const total=d.total||results.length, sent=d.sent||0, failed=d.failed||(total-sent);
+  // Per-key stats pills (show if keyStats present).
+  const ks = d.keyStats||[];
+  const keyPills = ks.length ? ks.map(k=>`<div class="pill"><b style="color:var(--ok)">${k.sent}</b><span>${k.label}: ${k.sent}/${k.total}</span></div>`).join('') : '';
+  $('summary').innerHTML = `
+    <div class="pill"><b>${total}</b><span>recipients</span></div>
+    <div class="pill"><b style="color:var(--ok)">${sent}</b><span>emailed</span></div>
+    <div class="pill"><b style="color:var(--bad)">${failed}</b><span>failed</span></div>
+    ${d.duplicates?`<div class="pill"><b style="color:var(--warn)">${d.duplicates}</b><span>duplicates skipped</span></div>`:''}
+    ${d.stopped?'<div class="pill"><b style="color:var(--warn)">STOPPED</b><span>halted early</span></div>':''}
+    ${keyPills}`;
+  const tbody=$('tbody');
+  tbody.innerHTML='';
+  const invalid = parsed.filter(r=>r.invalid);
+  const cell = v => { const s = v==null?'':String(v); return `<td title="${s.replace(/"/g,'&quot;')}">${s.slice(0,30)}</td>`; };
+  results.sort((a,b)=>a.n-b.n).forEach(r=>{
+    const tr=document.createElement('tr');
+    const tag = r.dryRun ? '<span class="tag warn">DRY RUN</span>' : (r.emailSent ? '<span class="tag ok">SENT</span>' : (r.ok?'<span class="tag warn">CREATED no email</span>':'<span class="tag bad">FAILED</span>'));
+    const dropped = r.customizationDropped ? ` <span class="tag warn" title="Wix rejected: ${((r.droppedFields||[]).join(', '))} — invoice sent without them">dropped</span>` : '';
+    const ref = (r.referenceNumber||r.invoiceNumber||'');
+    const sender = r.senderName ? `${r.senderName}${r.senderEmail?` &lt;${r.senderEmail}&gt;`:''}` : (r.senderEmail||'');
+    const keyLabel = r.apiKeyLabel ? r.apiKeyLabel.slice(0,18) : '';
+    tr.innerHTML=`<td>${r.n+1}</td><td>${r.email||''}</td><td>${r.amount!=null?('$'+r.amount):''}</td>${cell(r.description)}${cell(sender)}${cell(r.notes)}<td>${tag}${dropped}</td><td>${keyLabel}</td><td title="${ref.replace(/"/g,'&quot;')}">${ref.slice(0,14)}</td><td>${r.ms||''}</td><td class="err">${r.error||''}</td>`;
+    tbody.appendChild(tr);
+  });
+  invalid.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>—</td><td colspan="10" class="err">Invalid line: "${r.raw}" (${r.reason})</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── Form-state persistence (matches the RSVP Events pattern: localStorage) ──
+// Saves all form values to localStorage on every change (debounced) so they survive
+// page refresh + server restart. The RSVP automation uses the same approach with
+// keys like "rsvp-form-v1". We use "invoice-blast-form-v1" here.
+const FORM_KEY = 'invoice-blast-form-v1';
+const SAVEABLE_FIELDS = [
+  'recipients','amount','amountMin','amountMax','currency','dueDays','quantity',
+  'title','referencePrefix','descriptions','notesPool','senderNames','senderEmails',
+  'concurrency','jitterMs','retryCount','randomizeIssueDays','emailsPerKey'
+];
+const SAVEABLE_CHECKBOXES = ['dryRun','markSubscribed'];
+
+function saveFormState(){
+  try {
+    const state = {};
+    for (const id of SAVEABLE_FIELDS) {
+      const el = $(id);
+      if (el) state[id] = el.value;
+    }
+    for (const id of SAVEABLE_CHECKBOXES) {
+      const el = $(id);
+      if (el) state[id] = el.checked;
+    }
+    // Save amount mode (which segmented button is active).
+    const amtOn = $('amtMode').querySelector('.on');
+    if (amtOn) state._amtMode = amtOn.dataset.v;
+    localStorage.setItem(FORM_KEY, JSON.stringify(state));
+  } catch(e) { /* localStorage may be disabled (private mode) — non-fatal */ }
+}
+
+function loadFormState(){
+  try {
+    const raw = localStorage.getItem(FORM_KEY);
+    if (!raw) return;
+    const state = JSON.parse(raw);
+    for (const id of SAVEABLE_FIELDS) {
+      const el = $(id);
+      if (el && state[id] != null) el.value = state[id];
+    }
+    for (const id of SAVEABLE_CHECKBOXES) {
+      const el = $(id);
+      if (el && state[id] != null) el.checked = state[id];
+    }
+    // Restore amount mode.
+    if (state._amtMode) {
+      const btn = $('amtMode').querySelector(`button[data-v="${state._amtMode}"]`);
+      if (btn) btn.click();
+    }
+  } catch(e) { /* corrupt JSON — ignore, use defaults */ }
+}
+
+// Debounced save on any input/change in the form.
+let saveTimer = null;
+function scheduleSave(){
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveFormState, 400);
+}
+// Attach listeners to all saveable fields (called after init() renders the key checkboxes).
+function attachSaveListeners(){
+  for (const id of SAVEABLE_FIELDS) {
+    const el = $(id);
+    if (el) { el.addEventListener('input', scheduleSave); el.addEventListener('change', scheduleSave); }
+  }
+  for (const id of SAVEABLE_CHECKBOXES) {
+    const el = $(id);
+    if (el) el.addEventListener('change', scheduleSave);
+  }
+  // Amount mode segmented control.
+  $('amtMode').addEventListener('click', scheduleSave);
+  // Key checkboxes + site dropdowns (rendered dynamically by init()).
+  document.querySelectorAll('.key-cb, .key-site').forEach(el => {
+    el.addEventListener('change', scheduleSave);
+  });
+}
+
+// Modified init() that loads form state after rendering key checkboxes.
+const _originalInit = init;
+init = async function(){
+  await _originalInit();
+  loadFormState();
+  attachSaveListeners();
+};
+
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "wix-automator-portable",
+  "version": "5.7.1",
+  "private": true,
+  "description": "Wix Automator v5.7 — Invoices v4 + bulk Invoice Blast with sender-name/email customization.",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node artifacts/api-server/dist/index.mjs",
+    "start:render": "bash start-render.sh",
+    "seed": "node scripts/seed-from-env.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "11.10.0",
+    "mongodb": "^7.9.1",
+    "nodemailer": "^8.0.7",
+    "supports-color": "^11.0.0",
+    "sharp": "^0.35.2"
+  },
+  "comments": {
+    "render-build": "Render build command is `npm install` (see render.yaml). better-sqlite3 and sharp ship prebuilt binaries for Node v22 / linux-x64 via prebuild-install — no C++ compilation needed. mongodb is required by auth-layer.mjs (dynamic import)."
+  }
+}

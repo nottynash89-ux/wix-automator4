@@ -1,0 +1,44 @@
+# Render Blueprint — Wix Automator v5.7
+# Deploy: push this repo to GitHub, then in Render choose New + "Blueprint" and pick the repo.
+# Render reads this file and creates the web service for you.
+#
+# The build command is `npm install` — this installs better-sqlite3, sharp, mongodb, and
+# transitive deps from npm. Both better-sqlite3 and sharp ship prebuilt binaries for Node v22
+# / linux-x64 (via prebuild-install), so NO C++ compilation is needed on Render. Node v22 is
+# pinned via .nvmrc + engines.
+#
+# OPTIONAL env vars (the shipped db/custom.db already has your Wix API key + 10 proxies seeded,
+# so these are only needed to OVERRIDE the shipped values):
+#   WIX_API_KEY      — your Wix app IST. JWT
+#   WIX_ACCOUNT_ID   — your Wix account id
+#   PROXY_LIST       — JSON array of proxies, e.g. [{"host":"1.2.3.4","port":6014,"username":"u","password":"p"}]
+#                      (or newline-separated user:pass@host:port lines). If omitted, Wix calls go direct
+#                      (may be IP-blocked — proxies recommended).
+#   WIX_KEY_LABEL    — label for the seeded key (default "Wix API key (env)")
+services:
+  - type: web
+    name: wix-automator
+    runtime: node
+    plan: free            # bump to 'starter' to enable a persistent Disk (see below)
+    region: oregon        # change if you prefer
+    branch: main
+    buildCommand: 'npm install'
+    startCommand: bash start-render.sh
+    healthCheckPath: /login.html
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22.16.0"
+      - key: WIX_API_KEY
+        sync: false
+      - key: WIX_ACCOUNT_ID
+        sync: false
+      - key: PROXY_LIST
+        sync: false
+      - key: WIX_KEY_LABEL
+        value: "Wix API key (env)"
+    # Uncomment on the 'starter' plan (paid) for a persistent SQLite DB across deploys:
+    # disks:
+    #   - name: data
+    #     mountPath: /opt/render/data
+    #     sizeGB: 1
