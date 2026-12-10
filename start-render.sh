@@ -43,10 +43,19 @@ echo "  DB: $DATABASE_URL"
 echo "  Port: $PORT (bound 0.0.0.0)"
 echo "============================================================"
 
-# 4. Seed config from env (WIX_API_KEY, WIX_ACCOUNT_ID, PROXY_LIST) if missing.
-#    Idempotent — safe on both ephemeral (runs each boot) and persistent (runs once).
+# 4. Restore DB from MongoDB (api_keys + app_settings + activity_logs).
+#    Render free tier has an EPHEMERAL filesystem — on every restart, the SQLite
+#    DB resets to the bundled image and all manually-added keys are lost. This
+#    restore fetches the latest backup from MongoDB Atlas (which IS persistent)
+#    and re-inserts any missing keys/settings. Idempotent — only inserts what's
+#    missing. MUST run before seed-from-env.js so the env key doesn't shadow
+#    restored keys.
+"$NODE_EXE" scripts/restore-from-mongo.js || echo "[start] restore-from-mongo warned (non-fatal)"
+
+# 5. Seed config from env (WIX_API_KEY, WIX_ACCOUNT_ID, PROXY_LIST) if missing.
+#    Idempotent — only inserts if no active keys exist.
 "$NODE_EXE" scripts/seed-from-env.js || echo "[start] seed-from-env warned (non-fatal)"
 
-# 5. Launch the API server (serves dashboard + API on $PORT)
+# 6. Launch the API server (serves dashboard + API on $PORT)
 cd artifacts/api-server
 exec "$NODE_EXE" --enable-source-maps dist/index.mjs
